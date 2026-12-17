@@ -1,0 +1,22 @@
+# Raw and processed spatial datasets
+data/raw/
+data/processed/
+data/traffic_bdg_output/
+
+# Python environments and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+
+# Node / Astro frontend
+web/node_modules/
+web/dist/
+web/.astro/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

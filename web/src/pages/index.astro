@@ -1,0 +1,356 @@
+---
+import "../styles/global.css";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HexFlow Bandung — Delivery Catchment Analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+    <link rel="preload" href="/data/bandung_hexes.geojson" as="fetch" crossorigin />
+    <link rel="preload" href="/data/isochrones_lookup.json" as="fetch" crossorigin />
+    <link rel="preload" href="/data/validation_metrics.json" as="fetch" crossorigin />
+  </head>
+  <body class="bg-[#0f0f10] text-[#ededed] antialiased selection:bg-[#f59e0b]/25">
+    <!-- Docked Top Workbench Bar (56px) -->
+    <header class="fixed top-0 inset-x-0 h-14 z-20 bg-[#0f0f10] border-b border-[rgba(237,237,237,0.08)] px-4 sm:px-5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0 shrink-0">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#f59e0b"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          class="shrink-0"
+        >
+          <path d="M12 2.5 20 7v10l-8 4.5L4 17V7z" />
+          <path d="M8.5 14.5 12 11l3.5 1.5" />
+          <circle cx="12" cy="11" r="1.25" fill="#f59e0b" stroke="none" />
+        </svg>
+        <h1 class="text-[15px] font-medium text-[#ededed] whitespace-nowrap">HexFlow Bandung</h1>
+        <span class="hidden xl:inline-block h-4 w-px bg-[rgba(237,237,237,0.08)]"></span>
+        <p class="hidden xl:block text-[13px] text-[#85858b] truncate">
+          Kota Bandung delivery catchment analysis
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <!-- Choropleth Layer Selector -->
+        <div class="flex items-center gap-1 rounded-[10px] bg-[#19191b] border border-[rgba(237,237,237,0.08)] p-1 shrink-0">
+          <button
+            type="button"
+            data-mode="score_0_100"
+            class="h-7 px-3 rounded-[6px] text-xs font-medium bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]"
+          >
+            Site score
+          </button>
+          <button
+            type="button"
+            data-mode="cluster_id"
+            class="h-7 px-3 rounded-[6px] text-xs font-medium text-[#a1a1a6] hover:text-[#ededed] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]"
+          >
+            Clusters
+          </button>
+          <button
+            type="button"
+            data-mode="population"
+            class="h-7 px-3 rounded-[6px] text-xs font-medium text-[#a1a1a6] hover:text-[#ededed] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]"
+          >
+            Population
+          </button>
+        </div>
+
+        <!-- Off-Peak vs Rush Hour Selector -->
+        <div class="flex items-center gap-1 rounded-[10px] bg-[#19191b] border border-[rgba(237,237,237,0.08)] p-1 shrink-0">
+          <button
+            type="button"
+            data-regime="off_peak"
+            class="h-7 px-3 rounded-[6px] text-xs font-medium text-[#a1a1a6] hover:text-[#ededed] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]"
+          >
+            Off-peak
+          </button>
+          <button
+            type="button"
+            data-regime="rush_hour"
+            class="h-7 px-3 rounded-[6px] text-xs font-medium bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]"
+          >
+            Rush hour
+          </button>
+        </div>
+
+        <!-- Overlay Toggles -->
+        <button
+          id="ghost-toggle"
+          type="button"
+          data-active="true"
+          class="h-8 px-3 rounded-[8px] text-xs font-medium border border-[rgba(237,237,237,0.08)] bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] inline-flex items-center gap-2 shrink-0 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]"
+          title="Show dashed off-peak 10-minute boundary while viewing rush hour"
+        >
+          <span class="toggle-dot w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span>
+          <span>Off-peak 10m</span>
+        </button>
+
+        <button
+          id="roads-toggle"
+          type="button"
+          data-active="true"
+          class="h-8 px-3 rounded-[8px] text-xs font-medium border border-[rgba(237,237,237,0.08)] bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] inline-flex items-center gap-2 shrink-0 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]"
+          title="Toggle calibrated road speed overlay"
+        >
+          <span class="toggle-dot w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span>
+          <span>Roads</span>
+        </button>
+
+        <button
+          id="validation-open"
+          type="button"
+          class="h-8 px-3 rounded-[8px] text-xs font-medium border border-[rgba(237,237,237,0.08)] bg-[#19191b] hover:bg-[#232325] text-[#a1a1a6] hover:text-[#ededed] inline-flex items-center gap-2 shrink-0 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 3v18h18" />
+            <path d="m7 15 4-4 4 3 5-6" />
+          </svg>
+          <span>Validation</span>
+        </button>
+
+        <button
+          id="inspector-toggle"
+          type="button"
+          class="h-8 px-2.5 rounded-[8px] text-xs font-medium border border-[rgba(237,237,237,0.08)] bg-[#232325] text-[#ededed] hover:bg-[#2a2a2d] inline-flex items-center gap-2 shrink-0 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]"
+          aria-label="Toggle location inspector"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M15 3v18" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Spatial Map Canvas -->
+    <main class="fixed top-14 inset-x-0 bottom-0">
+      <div id="map" class="w-full h-full"></div>
+
+      <!-- Bottom-Left Legend -->
+      <aside class="fixed bottom-6 left-4 z-20 w-60 rounded-[12px] bg-[#141415] border border-[rgba(237,237,237,0.08)] p-4 shadow-[0_8px_24px_rgba(0,0,0,0.35)] pointer-events-auto">
+        <div id="legend-body"></div>
+      </aside>
+
+      <!-- Bottom Hover Readout -->
+      <div
+        id="hover-hud"
+        class="hidden fixed bottom-6 left-[272px] z-20 h-8 px-3 rounded-[8px] bg-[#141415] border border-[rgba(237,237,237,0.08)] text-xs shadow-[0_8px_24px_rgba(0,0,0,0.35)] pointer-events-none whitespace-nowrap items-center gap-2"
+      ></div>
+    </main>
+
+    <!-- Docked Right Location Inspector -->
+    <aside
+      id="inspector-drawer"
+      class="fixed top-14 right-0 bottom-0 z-20 w-full sm:w-[360px] bg-[#0f0f10] border-l border-[rgba(237,237,237,0.08)] flex flex-col overflow-hidden transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] translate-x-full opacity-0 pointer-events-none"
+    >
+      <!-- Location Header -->
+      <div class="p-5 border-b border-[rgba(237,237,237,0.08)] flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="d-rank" class="font-mono text-xs text-[#85858b] tabular-nums shrink-0">#1</span>
+            <h2 id="d-label" class="text-[15px] font-medium text-[#ededed] truncate"></h2>
+          </div>
+          <div class="mt-1 flex items-center gap-2 text-xs text-[#85858b] truncate">
+            <span id="d-h3id" class="font-mono"></span>
+            <span id="d-kecamatan-wrap" class="text-[#a1a1a6] truncate"></span>
+          </div>
+          <div class="mt-2 flex items-center gap-2 text-xs text-[#a1a1a6]">
+            <span id="d-cluster-dot" class="w-2 h-2 rounded-full shrink-0"></span>
+            <span id="d-cluster-text" class="truncate"></span>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-3 shrink-0">
+          <div class="text-right">
+            <div class="text-xs text-[#85858b]">Site score</div>
+            <div id="d-score" class="text-[28px] font-medium font-mono text-[#f59e0b] tabular-nums leading-none mt-1"></div>
+          </div>
+          <button
+            id="drawer-close"
+            type="button"
+            class="w-7 h-7 rounded-[6px] text-[#85858b] hover:text-[#ededed] hover:bg-[#19191b] inline-flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]"
+            aria-label="Close inspector"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scroll">
+        <!-- Signature Moment: 10-minute delivery catchment gauge -->
+        <section class="p-5 border-b border-[rgba(237,237,237,0.08)]">
+          <h3 class="text-[13px] font-medium text-[#ededed] mb-3">10-minute delivery catchment</h3>
+          <div class="rounded-[12px] bg-[#19191b] border border-[rgba(237,237,237,0.08)] p-4 space-y-4">
+            <div>
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-xs text-[#a1a1a6]">Reachable residents</span>
+                <span id="d-reach-peak" class="text-[15px] font-medium font-mono text-[#ededed] tabular-nums"></span>
+              </div>
+              <div class="mt-2 h-2 rounded-[4px] border border-dashed border-[#85858b]/60 bg-[#141415] overflow-hidden">
+                <div
+                  id="d-pop-bar"
+                  class="h-full rounded-[3px] bg-[#f59e0b] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style="width: 100%"
+                ></div>
+              </div>
+              <div class="mt-1.5 flex items-center justify-between text-xs tabular-nums">
+                <span id="d-pop-shrink" class="font-mono text-[#e5484d]"></span>
+                <span id="d-reach-off-cmp" class="font-mono text-[#85858b]"></span>
+              </div>
+            </div>
+
+            <div class="border-t border-[rgba(237,237,237,0.06)] pt-3">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-xs text-[#a1a1a6]">Catchment area</span>
+                <span id="d-area-peak" class="text-[15px] font-medium font-mono text-[#ededed] tabular-nums"></span>
+              </div>
+              <div class="mt-2 h-2 rounded-[4px] border border-dashed border-[#85858b]/60 bg-[#141415] overflow-hidden">
+                <div
+                  id="d-area-bar"
+                  class="h-full rounded-[3px] bg-[#f59e0b] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style="width: 100%"
+                ></div>
+              </div>
+              <div class="mt-1.5 flex items-center justify-between text-xs tabular-nums">
+                <span id="d-area-shrink" class="font-mono text-[#e5484d]"></span>
+                <span id="d-area-off-cmp" class="font-mono text-[#85858b]"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Location Factors Spec List -->
+        <section class="px-5 py-4 border-b border-[rgba(237,237,237,0.08)]">
+          <div class="divide-y divide-[rgba(237,237,237,0.05)]">
+            <div class="h-8 flex items-center justify-between text-[13px]">
+              <span class="text-[#a1a1a6]">Hex residents</span>
+              <span id="d-local-pop" class="font-mono text-[#ededed] tabular-nums"></span>
+            </div>
+            <div class="h-8 flex items-center justify-between text-[13px]">
+              <span class="text-[#a1a1a6]">Commercial places</span>
+              <span id="d-local-poi" class="font-mono text-[#ededed] tabular-nums"></span>
+            </div>
+            <div class="h-8 flex items-center justify-between text-[13px]">
+              <span class="text-[#a1a1a6]">
+                10-min competitors <span class="font-mono text-xs text-[#85858b] ml-1">-20%</span>
+              </span>
+              <span id="d-competitors" class="font-mono text-[#ededed] tabular-nums"></span>
+            </div>
+            <div class="h-8 flex items-center justify-between text-[13px]">
+              <span class="text-[#a1a1a6]">
+                Corridor bottleneck <span class="font-mono text-xs text-[#85858b] ml-1">-30%</span>
+              </span>
+              <span id="d-bottleneck" class="font-mono text-[#ededed] tabular-nums"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Top 5 Recommended Locations -->
+        <section class="p-5">
+          <h3 class="text-[13px] font-medium text-[#ededed] mb-3">Top 5 recommended locations</h3>
+          <div id="top-candidates-list" class="space-y-1"></div>
+        </section>
+      </div>
+
+      <div class="px-5 py-3 border-t border-[rgba(237,237,237,0.08)] bg-[#0f0f10] text-xs text-[#85858b]">
+        Sources: OSM · Overture · Kontur · Zenodo
+      </div>
+    </aside>
+
+    <!-- Validation & Lift Modal -->
+    <div
+      id="validation-modal"
+      class="hidden fixed inset-0 z-30 bg-black/70 flex items-center justify-center p-4"
+    >
+      <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto custom-scroll rounded-[16px] bg-[#141415] border border-[rgba(237,237,237,0.12)] shadow-[0_24px_64px_rgba(0,0,0,0.6)] p-6">
+        <div class="flex items-start justify-between border-b border-[rgba(237,237,237,0.08)] pb-4 mb-5">
+          <div>
+            <h2 class="text-base font-medium text-[#ededed]">Model validation and commercial lift</h2>
+            <p class="text-[13px] text-[#85858b] mt-1">
+              Kota Bandung spatial model validation (OSM, Zenodo traffic, Overture places, Kontur grid)
+            </p>
+          </div>
+          <button
+            id="validation-close"
+            type="button"
+            class="w-8 h-8 rounded-[8px] text-[#85858b] hover:text-[#ededed] hover:bg-[#232325] inline-flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]"
+            aria-label="Close validation modal"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="validation-body"></div>
+      </div>
+    </div>
+
+    <script>
+      import { initHexFlowApp } from "../lib/mapApp";
+      initHexFlowApp().catch((err) => {
+        console.error("HexFlow initialization failed:", err);
+      });
+    </script>
+  </body>
+</html>
