@@ -152,12 +152,15 @@ export async function initHexFlowApp(): Promise<void> {
   const mapEl = document.getElementById("map");
   if (!mapEl) return;
 
+  const rawBase = import.meta.env.BASE_URL;
+  const baseUrl = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
+
   const coreDataPromise = Promise.all([
-    fetch("/data/bandung_hexes.geojson").then((r) => r.json() as Promise<HexFeatureCollection>),
-    fetch("/data/isochrones_lookup.json").then((r) => r.json() as Promise<IsochroneLookup>),
-    fetch("/data/validation_metrics.json").then((r) => r.json() as Promise<ValidationMetrics>),
+    fetch(`${baseUrl}data/bandung_hexes.geojson`).then((r) => r.json() as Promise<HexFeatureCollection>),
+    fetch(`${baseUrl}data/isochrones_lookup.json`).then((r) => r.json() as Promise<IsochroneLookup>),
+    fetch(`${baseUrl}data/validation_metrics.json`).then((r) => r.json() as Promise<ValidationMetrics>),
   ]);
-  const roadsPromise = fetch("/data/bandung_roads.geojson").then(
+  const roadsPromise = fetch(`${baseUrl}data/bandung_roads.geojson`).then(
     (r) => r.json() as Promise<GeoJSON.GeoJSON>,
   );
 

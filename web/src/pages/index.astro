@@ -1,5 +1,8 @@
 ---
 import "../styles/global.css";
+
+const rawBase = import.meta.env.BASE_URL;
+const baseUrl = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
 ---
 
 <!doctype html>
@@ -15,9 +18,9 @@ import "../styles/global.css";
       rel="stylesheet"
     />
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
-    <link rel="preload" href="/data/bandung_hexes.geojson" as="fetch" crossorigin />
-    <link rel="preload" href="/data/isochrones_lookup.json" as="fetch" crossorigin />
-    <link rel="preload" href="/data/validation_metrics.json" as="fetch" crossorigin />
+    <link rel="preload" href={`${baseUrl}data/bandung_hexes.geojson`} as="fetch" crossorigin />
+    <link rel="preload" href={`${baseUrl}data/isochrones_lookup.json`} as="fetch" crossorigin />
+    <link rel="preload" href={`${baseUrl}data/validation_metrics.json`} as="fetch" crossorigin />
   </head>
   <body class="bg-[#0f0f10] text-[#ededed] antialiased selection:bg-[#f59e0b]/25">
     <!-- Docked Top Workbench Bar (56px) -->
