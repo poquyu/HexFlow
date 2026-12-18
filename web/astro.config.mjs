@@ -2,10 +2,10 @@ import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 
 const env = globalThis.process?.env ?? {};
-const base = env.ASTRO_BASE || (env.GITHUB_ACTIONS === "true" ? "/HexFlow" : "/");
+const base = env.ASTRO_BASE || "/";
 
 export default defineConfig({
-  site: "https://poquyu.github.io",
+  site: "https://hexflow-bandung.wiliamjeremy8912.workers.dev",
   base,
   output: "static",
   vite: {

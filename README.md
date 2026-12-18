@@ -48,3 +48,7 @@ Build production assets to `web/dist/`:
 npm run check
 npm run build
 ```
+
+### Deployment
+
+Configured for Cloudflare Workers Static Assets in `web/wrangler.jsonc` (`hexflow-bandung`) and deployed at https://hexflow-bandung.wiliamjeremy8912.workers.dev.
